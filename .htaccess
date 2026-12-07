@@ -1,0 +1,11 @@
+# TO8 virtuel — cache du navigateur (serveur Apache)
+# La page est toujours revérifiée auprès du serveur ; les scripts, appelés avec ?v=version,
+# peuvent rester en cache : une nouvelle version change leur adresse.
+<IfModule mod_headers.c>
+  <FilesMatch "\.html?$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  <FilesMatch "\.js$">
+    Header set Cache-Control "public, max-age=31536000"
+  </FilesMatch>
+</IfModule>
