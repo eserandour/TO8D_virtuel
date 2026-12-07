@@ -76,6 +76,7 @@ navigateur est ignorée) ; le signal KTEST reste actif tant qu'elle est enfoncé
 | `cpu6809.js` | le processeur Motorola 6809 (jeu d'instructions complet, cycles) |
 | `dos-thomson.js` | le DOS Thomson : catalogue, lecture et écriture de fichiers, disquette vierge, `.sap` vers `.fd` |
 | `rom-to8d.js` | la ROM du TO8D (BASIC 512, BASIC 1.0, menu, moniteur), en base64 ; facultatif (voir « Publier sans la ROM ») |
+| `outils/rom-vers-js.py` | fabrique `rom-to8d.js` à partir de `to8d.rom` |
 | `outils/NIVEAUX.BAS` | mire BASIC des 16 niveaux de la palette, pour comparer les couleurs avec un autre émulateur ou une vraie machine |
 
 ## Notes techniques
@@ -122,6 +123,10 @@ visiteur son propre fichier `to8d.rom` (81920 octets, celui de DCMOTO par exempl
 ordinateur : le navigateur le garde (stockage local) pour les visites suivantes, rien n'est envoyé au
 serveur. Même quand le site fournit la ROM, le lien « Utiliser ma propre ROM… » de l'écran d'allumage
 permet d'en prendre une autre, et « oublier ma ROM » revient à celle du site.
+
+Pour fabriquer `rom-to8d.js` à partir de `to8d.rom` :
+
+    python3 outils/rom-vers-js.py to8d.rom rom-to8d.js
 
 ## Mise en ligne et cache du navigateur
 
