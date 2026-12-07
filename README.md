@@ -1,4 +1,4 @@
-# TO8 virtuel — version 2026.12.07p
+# TO8D virtuel — version 2026.12.07p
 
 Un Thomson TO8D dans le navigateur, écrit en JavaScript, sans bibliothèque ni serveur : on ouvre
 `index.html` (en ligne ou directement depuis le disque) et on allume la machine.
