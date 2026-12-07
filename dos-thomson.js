@@ -1,4 +1,4 @@
-/* DOS Thomson (disquettes 3"5 du TO8D, secteurs de 256 octets) — TO8 virtuel
+/* DOS Thomson (disquettes 3"5 du TO8D, secteurs de 256 octets) — TO8D virtuel
    Lecture et écriture des fichiers d'une image .fd, disquette vierge, conversion .sap -> .fd.
 
    Organisation d'une face : 80 pistes de 16 secteurs de 256 octets. Le catalogue est sur la piste 20 :

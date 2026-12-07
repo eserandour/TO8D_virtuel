@@ -1,4 +1,4 @@
-/* Thomson TO8D — émulation de la machine (TO8 virtuel)
+/* Thomson TO8D — émulation de la machine (TO8D virtuel)
    Processeur 6809E à 1 MHz, 512 Ko de RAM, ROM 80 Ko (BASIC 512 / BASIC 1.0 / moniteur),
    gate array (palette 4096 couleurs, modes vidéo, pages), 6846, PIA 6821, lecteur de disquette
    (opérations DKCO servies directement depuis l'image .FD), clavier (routine du moniteur interceptée). */
@@ -288,7 +288,7 @@ P.runFrame = function () { this.runCycles(CYCLES_PER_FRAME); };
    Un code est transmis (impulsion CP1 du 6804) seulement quand le tampon du moniteur est vide :
    on peut ainsi « taper » un long texte sans rien perdre, au rythme où le programme le lit. */
 P.pressKey = function (code) { this.keys.push(code & 0xFF); };
-/* Touches tenues (clavier réel) : comme le 6804 du TO8 (Manuel technique, p. 153), le code part à l'appui ;
+/* Touches tenues (clavier réel) : comme le 6804 du TO8D (Manuel technique, p. 153), le code part à l'appui ;
    si la touche reste seule enfoncée, il est renvoyé après 0,8 s puis toutes les 70 ms, et le signal KTEST
    (bit 0 de $E7C8) reste actif tant qu'une touche est enfoncée : les jeux s'en servent pour les déplacements. */
 P.keyPress = function (id, codes) {
@@ -310,7 +310,7 @@ P.repeatTick = function () {
 };
 P.typeText = function (s) { for (var i = 0; i < s.length; i++) this.keys.push(s.charCodeAt(i) & 0xFF); };
 P.clearKeys = function () { this.keys.length = 0; };
-// Texte Unicode -> codes du clavier TO8 (é è ç à ù ont leur touche ; les autres accents passent par ACC)
+// Texte Unicode -> codes du clavier TO8D (é è ç à ù ont leur touche ; les autres accents passent par ACC)
 var TOUCHE = { 'é': 0x80, 'è': 0x81, 'ç': 0x82, 'à': 0x83, 'ù': 0x84 };
 var ACCENT = { '\u0300': 0x41, '\u0301': 0x42, '\u0302': 0x43, '\u0308': 0x48, '\u0327': 0x4B };
 TO8D.keyCodes = function (ch) {
@@ -359,7 +359,7 @@ P.keyboardTick = function () { // appelé quand des touches attendent
    longues pour un 1 : CNT, MAJ, puis le numéro de la touche (7 bits, poids fort d'abord). Le moniteur mesure
    chaque impulsion en changeant le front actif de CP1 (bit 1 de $E7C1) et traduit le numéro par ses tables
    ($F24E sans MAJ, $F29E avec MAJ). Les programmes qui lisent le clavier eux-mêmes reçoivent ainsi la
-   même chose que sur un vrai TO8. */
+   même chose que sur un vrai TO8D. */
 P.kbTables = function () {
   this.kbCode = {};
   var t = [ROM_BASE + 0x12000 + 0xF24E - 0xE000, ROM_BASE + 0x12000 + 0xF29E - 0xE000];
@@ -517,7 +517,7 @@ P.installTraps = function () {
     return true;
   };
   cpu.traps[0x2CD9] = function () { return self.inputReady(1); }; // BASIC 512 : JSR GETC de la saisie
-  /* Date du menu : le TO8 n'a pas d'horloge ; il garde la date en $607C (jour), $607D (mois), $607E (année)
+  /* Date du menu : le TO8D n'a pas d'horloge ; il garde la date en $607C (jour), $607D (mois), $607E (année)
      et n'affiche que « jj-mm-aa » après une mise sous tension. On y met la date du PC, si personne n'en a
      donné une autre (DATE$ du BASIC 512) : le menu l'affiche, et les fichiers enregistrés sont datés. */
   var menuRom = function () { return self.romBank === 3 && !(self.cartReg & 0x20) && (self.portC() & 4); };
@@ -583,7 +583,7 @@ P.sectorOffset = function (drv, trk, sec) {
 var NON_SAUVES = { mem: 1, kbCode: 1, slot: 1, wslot: 1, cpu: 1, disk: 1, onDisk: 1, onTape: 1, sound: 1,
                    palette: 1, palRGB: 1, fb: 1, unknownModes: 1, keys: 1, held: 1, k7: 1 };
 P.saveState = function () {
-  var e = { format: 'TO8 virtuel', version: 1, machine: {}, cpu: {} }, k, v;
+  var e = { format: 'TO8D virtuel', version: 1, machine: {}, cpu: {} }, k, v;
   for (k in this) { if (!this.hasOwnProperty(k) || NON_SAUVES[k]) continue; v = this[k];
     if (typeof v !== 'function') e.machine[k] = JSON.parse(JSON.stringify(v)); }
   for (k in this.cpu) { v = this.cpu[k]; if (this.cpu.hasOwnProperty(k) && (typeof v === 'number' || typeof v === 'boolean')) e.cpu[k] = v; }
@@ -595,7 +595,7 @@ P.saveState = function () {
   return e;
 };
 P.loadState = function (e) {
-  if (!e || e.format !== 'TO8 virtuel') throw new Error("Ce fichier n'est pas un état du TO8 virtuel.");
+  if (!e || (e.format !== 'TO8D virtuel' && e.format !== 'TO8 virtuel')) throw new Error("Ce fichier n'est pas un état du TO8D virtuel.");
   var k;
   for (k in e.machine) this[k] = e.machine[k];
   for (k in e.cpu) this.cpu[k] = e.cpu[k];
@@ -608,7 +608,7 @@ P.loadState = function (e) {
   this.updateMap();
 };
 /* Cartouche (MEMO7 ou image .m7/.rom) : 16, 32 ou 64 Ko, lus dans l'espace $0000-$3FFF quand le bit P2 du
-   6846 est à 0. Elle se branche machine éteinte : l'interface rallume le TO8. */
+   6846 est à 0. Elle se branche machine éteinte : l'interface rallume le TO8D. */
 P.insertCart = function (data) {
   var d = new Uint8Array(data), n = Math.max(1, Math.min(4, Math.ceil(d.length / 0x4000)));
   this.mem.fill(0xFF, CART_BASE, CART_BASE + 0x10000);
@@ -629,7 +629,7 @@ P.ejectDisk = function () { this.disk = null; this.diskDirty = false; };
    Registre E7DC (Manuel technique des TO8, TO9, TO9+, p. 56 et 125) : 00 TO7/70, 21 bitmap 4, 41 bitmap 4 spécial,
    2A 80 colonnes, 7B bitmap 16, 24 page 1, 25 page 2, 26 surimpression, 3F triple surimpression.
    En mode TO7/70, la couleur est transcodée depuis la RAMB (bit S inversé : couleurs 0 à 7 « saturées »).
-   Dans les autres modes, le TO8 envoie le bit P (pastel) à 0 : ce sont les registres 0 à 7 qui servent
+   Dans les autres modes, le TO8D envoie le bit P (pastel) à 0 : ce sont les registres 0 à 7 qui servent
    (le TO9, lui, utilise 8 à 15) : un programme BASIC 512 qui anime les registres 1 et 2 en surimpression
    le confirme. */
 var MODES = { 0x00: 1, 0x21: 1, 0x41: 1, 0x2A: 1, 0x7B: 1, 0x24: 1, 0x25: 1, 0x26: 1, 0x3F: 1 };

@@ -1,4 +1,4 @@
-/* Motorola 6809 — cœur d'émulation (TO8 virtuel)
+/* Motorola 6809 — cœur d'émulation (TO8D virtuel)
    Interface : new CPU6809(read8, write8) ; reset() ; step() -> cycles
    Lignes : irq, firq, nmi (booléens, niveau) ; traps[pc] = fonction(cpu) -> true si traité */
 (function (root) {
