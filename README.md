@@ -1,4 +1,4 @@
-# TO8D virtuel — version 2026.12.07q
+# TO8D virtuel — version 2026.12.07r
 
 Un Thomson TO8D dans le navigateur, écrit en JavaScript, sans bibliothèque ni serveur : on ouvre
 `index.html` (en ligne ou directement depuis le disque) et on allume la machine.
@@ -60,6 +60,7 @@ Un Thomson TO8D dans le navigateur, écrit en JavaScript, sans bibliothèque ni 
 | Ctrl + lettre | CNT + lettre |
 | F1 à F10 | touches de fonction (codes $90 à $99) |
 | Ctrl + V | tape le presse-papiers sur le TO8D |
+| ^ et ¨ (touches mortes du PC) | posés sur la lettre suivante : ê, ë, ï, ô… |
 | Verr. Maj. | CAPS LOCK du TO8D (actif au démarrage ; Maj + lettre donne la minuscule) |
 
 Une touche tenue se répète comme sur le TO8D : après 0,8 s, puis toutes les 70 ms (la répétition du
@@ -130,12 +131,12 @@ Pour fabriquer `rom-to8d.js` à partir de `to8d.rom` :
 
 ## Mise en ligne et cache du navigateur
 
-Les scripts sont appelés avec le numéro de version dans leur adresse (`to8d.js?v=2026.12.07q`) : à chaque
+Les scripts sont appelés avec le numéro de version dans leur adresse (`to8d.js?v=2026.12.07r`) : à chaque
 nouvelle version, le navigateur les recharge au lieu de garder les anciens. Quand on change de version,
 il faut donc changer ce numéro **partout à la fois** : dans `to8d-virtuel.js` (`VERSION`), dans les cinq
 balises `<script>` de `index.html` et dans le titre de ce fichier. Par exemple :
 
-    sed -i 's/2026\.12\.07i/2026.12.07q/g' index.html to8d-virtuel.js README.md
+    sed -i 's/2026\.12\.07i/2026.12.07r/g' index.html to8d-virtuel.js README.md
 
 Le fichier `.htaccess` (serveur Apache) demande au navigateur de revérifier la page `index.html` à chaque
 visite, et lui permet de garder les scripts en cache, puisque leur adresse change avec la version.

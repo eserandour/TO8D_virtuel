@@ -1,8 +1,8 @@
 /* TO8D virtuel — interface (écran, clavier, son, disquettes, fichiers)
-   Version 2026.12.07q */
+   Version 2026.12.07r */
 (function () {
   'use strict';
-  var VERSION = '2026.12.07q';
+  var VERSION = '2026.12.07r';
   var $ = function (id) { return document.getElementById(id); };
   function b64(s) { var bin = atob(s), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
   var DOS = window.DOSThomson;
@@ -279,9 +279,32 @@
     machine.setJoy(prem, e0.dir, e0.a, e0.b);
     machine.setJoy(1 - prem, e1.dir, e1.a, e1.b);
   }
+  /* Touches mortes du PC (^ et ¨ du clavier français, ` ´ ~ d'autres claviers) : le navigateur annonce « Dead »,
+     puis la lettre, composée ou non selon le système. On retient l'accent et on le pose sur la lettre suivante. */
+  var morte = null;
+  function accentMort(e) {
+    var s = e.shiftKey, ag = e.getModifierState && e.getModifierState('AltGraph');
+    switch (e.code) {
+      case 'BracketLeft': return s ? '̈' : '̂';   // AZERTY : ^ et ¨
+      case 'Digit7': return ag ? '̀' : null;           // AZERTY : AltGr + 7 = `
+      case 'Quote': return s ? '̈' : '́';         // QWERTY international : ´ et ¨
+      case 'Backquote': return s ? null : '̀';         // `
+      case 'Digit6': return s ? '̂' : null;            // ^
+      default: return null;
+    }
+  }
+  var ESPACANT = { '̂': '^', '̈': '"', '̀': '`', '́': "'" };
+  function composer(ch) { // lettre tapée après une touche morte
+    var m = morte; morte = null;
+    if (!m || ch.length !== 1) return ch;
+    if (ch === ' ') return ESPACANT[m];
+    var c = (ch + m).normalize('NFC');
+    return c.length === 1 ? c : ch;
+  }
   canvas.addEventListener('keydown', function (e) {
     if (!allume) return;
     if (joyTouche(e, true)) return;
+    if (e.key === 'Dead') { morte = accentMort(e); e.preventDefault(); return; }
     if (e.repeat) { if (!e.ctrlKey || e.key.toUpperCase() !== 'V') e.preventDefault(); return; } // le TO8D répète lui-même
     var codes = null, altgr = e.getModifierState && e.getModifierState('AltGraph');
     if (e.key === 'Home' && e.shiftKey) codes = [0x0C];                       // RAZ : efface l'écran
@@ -293,7 +316,7 @@
     } else if (e.key === 'CapsLock') {                                       // CAPS LOCK du TO8D
       $('majuscules').checked = !$('majuscules').checked; e.preventDefault(); return;
     } else if (e.key.length === 1 && !(e.metaKey)) {
-      var ch = e.key;
+      var ch = composer(e.key);                                              // (lettre accentuée : telle que tapée sur le PC)
       if (/^[a-z]$/i.test(ch)) {                                             // lettre : la casse suit le TO8D,
         var haut = $('majuscules').checked ? !e.shiftKey : e.shiftKey;       // pas le verrouillage du PC
         ch = haut ? ch.toUpperCase() : ch.toLowerCase();
