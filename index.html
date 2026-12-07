@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TO8 virtuel</title>
+<style>
+  :root { --fond: #16181b; --panneau: #202328; --bord: #3a3f47; --texte: #d8dadd; --pale: #8b9099; --accent: #6fb7ff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fond); color: var(--texte); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1000px; margin: 0 auto; padding: 18px 16px 40px; }
+  h1 { font-size: 1.35em; font-weight: 600; margin: 0 0 2px; }
+  .sous-titre { color: var(--pale); margin: 0 0 14px; font-size: .9em; }
+  #cadre { position: relative; width: 100%; aspect-ratio: 4 / 3; background: #000; border: 1px solid var(--bord); }
+  #cadre.depot { outline: 3px dashed var(--accent); outline-offset: -6px; }
+  #cadre:fullscreen { border: 0; display: flex; align-items: center; justify-content: center; }
+  #cadre:fullscreen #ecran { width: min(100vw, 133.33vh); height: min(75vw, 100vh); }
+  #ecran { display: block; width: 100%; height: 100%; outline: none; }
+  #ecran.avec-souris { cursor: crosshair; }
+  #allumage { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center; background: #000; }
+  #allumage[hidden], [hidden] { display: none !important; }
+  #allumage p { color: var(--pale); margin: 0; font-size: .9em; }
+  button { font: inherit; color: var(--texte); background: var(--panneau); border: 1px solid var(--bord); border-radius: 4px; padding: 5px 11px; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--pale); }
+  button:disabled { opacity: .45; cursor: default; }
+  #btDemarrer { font-size: 1.1em; padding: 10px 24px; }
+  #allumage a { color: var(--pale); font-size: .85em; }
+  #allumage p { max-width: 34em; text-align: center; }
+  .etat { display: flex; align-items: center; gap: 14px; margin: 8px 0 12px; font-size: .9em; color: var(--pale); flex-wrap: wrap; }
+  #voyant { width: 11px; height: 11px; border-radius: 50%; background: #3b1d1d; border: 1px solid #000; display: inline-block; vertical-align: -1px; }
+  #voyant.allume { background: #ff3b30; box-shadow: 0 0 6px #ff3b30; }
+  .barre { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin-bottom: 8px; }
+  .barre .titre { color: var(--pale); font-size: .85em; min-width: 72px; }
+  /* barres avec un titre : le titre dans sa colonne, tous les boutons (même ceux qui passent à la ligne) alignés */
+  .barre:has(> .titre) { position: relative; padding-left: 80px; }
+  .barre:has(> .titre) > .titre { position: absolute; left: 0; top: .55em; min-width: 0; }
+  label { font-size: .9em; color: var(--texte); display: inline-flex; gap: 5px; align-items: center; }
+  #message { min-height: 1.4em; font-size: .9em; color: #9fe39f; margin: 4px 0 10px; }
+  #message.erreur { color: #ff8a80; }
+  section { background: var(--panneau); border: 1px solid var(--bord); border-radius: 6px; padding: 12px 14px; margin-top: 14px; }
+  h2 { font-size: 1em; margin: 0 0 8px; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; font-size: .9em; }
+  th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--bord); }
+  th { color: var(--pale); font-weight: normal; }
+  td.nombre { text-align: right; font-variant-numeric: tabular-nums; }
+  td button { padding: 2px 8px; font-size: .85em; margin-right: 4px; }
+  .touches td:first-child { white-space: nowrap; width: 42%; }
+  kbd { font: .85em ui-monospace, monospace; background: #111; border: 1px solid var(--bord); border-radius: 3px; padding: 0 4px; }
+  dialog { background: var(--panneau); color: var(--texte); border: 1px solid var(--bord); border-radius: 6px; width: min(640px, 92vw); }
+  dialog::backdrop { background: rgba(0,0,0,.6); }
+  textarea { width: 100%; height: 280px; background: #111; color: var(--texte); border: 1px solid var(--bord); font: 13px/1.4 ui-monospace, monospace; padding: 8px; }
+  .droite { text-align: right; margin-top: 8px; display: flex; gap: 8px; justify-content: flex-end; }
+  .note { color: var(--pale); font-size: .85em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>TO8 virtuel</h1>
+  <p class="sous-titre">Un Thomson TO8D dans le navigateur — version <span id="version"></span></p>
+
+  <div id="cadre">
+    <canvas id="ecran" tabindex="0" aria-label="Écran du Thomson TO8D. Cliquez pour taper au clavier."></canvas>
+    <div id="allumage">
+      <button id="btDemarrer" type="button">Allumer le TO8D</button>
+      <p id="romInfo">Le son est activé en même temps.</p>
+      <p><a href="#" id="lienRom">Utiliser ma propre ROM (to8d.rom)…</a> <a href="#" id="lienOublierRom" hidden>· oublier ma ROM</a></p>
+      <input type="file" id="fichierRom" accept=".rom,.bin" hidden>
+    </div>
+  </div>
+
+  <div class="etat">
+    <span><span id="voyant" title="Voyant du lecteur de disquette"></span> Lecteur : <span id="nomDisque">aucune</span></span>
+    <span id="clavierEtat">Cliquez sur l'écran pour taper sur le TO8.</span>
+  </div>
+
+  <div class="barre">
+    <span class="titre">Machine</span>
+    <button id="btAllumer" type="button">Allumer</button>
+    <button id="btInit" type="button" title="Bouton INIT du TO8D (la mémoire est conservée)">Réinitialiser</button>
+    <button id="btRapide" type="button" aria-pressed="false">Vitesse : normale</button>
+    <button id="btSon" type="button" aria-pressed="true">Son : oui</button>
+    <button id="btPleinEcran" type="button">Plein écran</button>
+    <button id="btColler" type="button" title="Taper un texte (un programme BASIC par exemple) sur le TO8">Coller du texte…</button>
+    <label title="Verrouillage des majuscules du TO8 (actif au démarrage, comme sur la vraie machine) ; la touche Verr. Maj. du PC le bascule"><input type="checkbox" id="majuscules" checked> MAJ</label>
+    <label title="Souris Thomson branchée sur la prise de la manette 0"><input type="checkbox" id="souris" checked> Souris</label>
+    <label title="Crayon optique : la pointe suit le pointeur, le bouton gauche ferme son interrupteur. Le menu du TO8 l'utilise quand la souris n'est pas branchée."><input type="checkbox" id="crayon"> Crayon optique</label>
+    <label title="Une manette Thomson jouée au clavier du PC (les manettes USB sont reconnues d'elles-mêmes)">Manette au clavier
+      <select id="manetteClavier"><option value="">non</option><option value="pave">pavé numérique</option><option value="fleches">flèches, Espace, Maj</option></select></label>
+  </div>
+  <div class="barre">
+    <span class="titre">État</span>
+    <button id="btEtatSauver" type="button" title="Enregistre tout l'état de la machine (mémoire, disquette, cassette) dans un fichier .to8">Sauver l'état</button>
+    <button id="btEtatReprendre" type="button" title="Reprend la machine exactement où elle en était">Reprendre un état…</button>
+    <input type="file" id="fichierEtat" accept=".to8" hidden>
+  </div>
+  <div class="barre">
+    <span class="titre">Vidéo</span>
+    <button id="btVideo" type="button" aria-pressed="false" title="Enregistre l'écran (960 x 720, 4/3) et le son dans un fichier vidéo">Enregistrer une vidéo</button>
+    <span class="note" id="videoEtat"></span>
+  </div>
+  <div class="barre">
+    <span class="titre">Disquette</span>
+    <button id="btOuvrir" type="button">Ouvrir une image…</button>
+    <button id="btNouvelle" type="button">Disquette vierge</button>
+    <button id="btEjecter" type="button" disabled>Éjecter</button>
+    <button id="btEnregistrer" type="button" disabled>Enregistrer sur le PC (.fd)</button>
+    <label><input type="checkbox" id="lecteurRapide"> Lecteur rapide</label>
+    <label title="Pendant que le lecteur de disquette ou de cassette travaille, le TO8 va aussi vite que possible (le son est coupé)"><input type="checkbox" id="turboChargement"> Turbo pendant les chargements</label>
+    <input type="file" id="fichierDisque" accept=".fd,.sap" hidden>
+  </div>
+  <div class="barre">
+    <span class="titre">Cassette</span>
+    <button id="btK7Ouvrir" type="button">Ouvrir une cassette (.k7)…</button>
+    <button id="btK7Vierge" type="button">Cassette vierge</button>
+    <button id="btK7Rembobiner" type="button" disabled>Rembobiner</button>
+    <button id="btK7Ejecter" type="button" disabled>Éjecter</button>
+    <button id="btK7Enregistrer" type="button" disabled>Enregistrer sur le PC (.k7)</button>
+    <span class="note" id="k7Etat">pas de cassette</span>
+    <input type="file" id="fichierK7" accept=".k7" hidden>
+  </div>
+  <div class="barre">
+    <span class="titre">Cartouche</span>
+    <button id="btCartInserer" type="button" title="Cartouche MEMO7 (.m7, .rom) : le TO8 est rallumé, elle apparaît au menu (touche 0)">Insérer une cartouche (.m7)…</button>
+    <button id="btCartRetirer" type="button" disabled>Retirer</button>
+    <span class="note" id="cartEtat">pas de cartouche</span>
+    <input type="file" id="fichierCart" accept=".m7,.rom,.bin" hidden>
+  </div>
+  <div id="message" role="status"></div>
+
+  <section>
+    <h2>Fichiers de la disquette <span class="note" id="placeLibre"></span></h2>
+    <div class="barre">
+      <button id="btAjouter" type="button" disabled>Ajouter des fichiers du PC…</button>
+      <label id="choixFace" hidden>Face <select id="face"><option value="0">0</option><option value="1">1</option></select></label>
+      <input type="file" id="fichiersAjout" multiple hidden>
+    </div>
+    <table>
+      <thead><tr><th>Nom</th><th>Ext.</th><th>Type</th><th class="nombre">Taille</th><th></th></tr></thead>
+      <tbody id="listeFichiers"></tbody>
+    </table>
+    <p class="note">Un fichier texte du PC (.BAS, .TXT, .ASM…) est écrit sur la disquette en ASCII Thomson,
+      accents compris : sous BASIC 512, <kbd>LOAD"NOM"</kbd> puis <kbd>RUN</kbd>. Pour récupérer un programme en texte,
+      enregistrez-le sur le TO8 avec <kbd>SAVE"NOM",A</kbd> puis téléchargez-le ici. On peut aussi glisser des fichiers
+      (ou une image .fd / .sap) sur l'écran.</p>
+  </section>
+
+  <section>
+    <h2>Clavier</h2>
+    <table class="touches">
+      <tr><td>Lettres, chiffres, ponctuation, é è ç à ù</td><td>comme sur le PC (clavier français compris)</td></tr>
+      <tr><td><kbd>Verr. Maj.</kbd> (case « MAJ »)</td><td>CAPS LOCK du TO8 : actif au démarrage, les lettres partent en majuscules
+        (<kbd>Maj</kbd>+lettre donne la minuscule) ; une pression le désactive</td></tr>
+      <tr><td>ê, ë, ï, ô…</td><td>par la touche ACC du TO8, automatiquement</td></tr>
+      <tr><td><kbd>Entrée</kbd> · flèches</td><td>ENTRÉE · flèches du TO8</td></tr>
+      <tr><td><kbd>Inser</kbd> · <kbd>Suppr</kbd> · <kbd>Retour arrière</kbd></td><td>INS · EFF · flèche gauche puis EFF</td></tr>
+      <tr><td><kbd>Origine</kbd> · <kbd>Maj</kbd>+<kbd>Origine</kbd></td><td>curseur en haut à gauche · RAZ (efface l'écran)</td></tr>
+      <tr><td><kbd>Échap</kbd> ou <kbd>Ctrl</kbd>+<kbd>C</kbd></td><td>CNT C : interrompt le programme BASIC</td></tr>
+      <tr><td><kbd>Fin</kbd> ou <kbd>Pause</kbd></td><td>STOP : met en pause, une touche reprend</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+lettre</td><td>CNT + lettre</td></tr>
+      <tr><td><kbd>F1</kbd> à <kbd>F10</kbd></td><td>touches de fonction (codes $90 à $99)</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>V</kbd></td><td>tape le texte du presse-papiers sur le TO8</td></tr>
+    </table>
+    <h2 style="margin-top:14px">Manettes</h2>
+    <p class="note">Deux manettes Thomson. Au clavier, choisissez « Manette au clavier » : pavé numérique (8, 2, 4, 6
+      et les diagonales ; 0 ou 5 = bouton A, point ou Entrée du pavé = bouton B), ou flèches (Espace = bouton A,
+      Maj = bouton B). Les manettes USB sont reconnues d'elles-mêmes. La première va dans la prise avant (manette 0),
+      ou dans la prise arrière (manette 1) quand la souris occupe la prise avant. Sous BASIC : <kbd>STICK(n)</kbd>,
+      <kbd>STRIG(n)</kbd>.</p>
+    <h2 style="margin-top:14px">Crayon optique</h2>
+    <p class="note">Quand la case « Crayon optique » est cochée, la pointe du crayon suit le pointeur et le bouton gauche
+      ferme son interrupteur. Comme le vrai, il ne « voit » que les points lumineux. Le menu du TO8 s'en sert quand la souris
+      n'est pas branchée (décochez « Souris », puis « Réinitialiser ») ; sous BASIC : <kbd>INPEN X,Y</kbd>, <kbd>PTRIG</kbd>.</p>
+    <h2 style="margin-top:14px">Souris</h2>
+    <p class="note">Quand la case « Souris » est cochée, une souris Thomson est branchée sur la prise de la manette 0.
+      Le TO8 la détecte au démarrage et l'utilise à la place du crayon optique : la souris du TO8 suit le pointeur
+      sur l'écran, avec ses deux boutons. Sous BASIC 512, <kbd>INPEN X,Y</kbd> lit sa position et <kbd>PTRIG</kbd> son bouton gauche.
+      Au menu « Réglages et préférences », la touche <kbd>2</kbd> bascule entre souris et crayon optique.</p>
+    <p class="note">Au menu de démarrage : <kbd>1</kbd> BASIC 512, <kbd>2</kbd> BASIC 1.0, <kbd>3</kbd> réglages et préférences,
+      <kbd>4</kbd> appel de programme, <kbd>5</kbd> exploitation de fichiers. Les lettres de droite (<kbd>B</kbd>, <kbd>C</kbd>, <kbd>E</kbd>)
+      font la même chose en démarrant sur la disquette (par exemple <kbd>B</kbd> : BASIC 512 et lancement d'AUTO.BAT).
+      Ce TO8 a des manettes, une souris, un crayon optique, un lecteur de cassettes (sous BASIC :
+      <kbd>LOAD"CASS:NOM"</kbd>, ou <kbd>LOADM"",,R</kbd> pour un programme en langage machine) et un port cartouche
+      (la cartouche apparaît au menu, touche <kbd>0</kbd>) ; il n'a pas d'imprimante.</p>
+  </section>
+</main>
+
+<dialog id="dlgColler">
+  <h2>Coller du texte sur le TO8</h2>
+  <p class="note">Le texte est tapé au clavier du TO8, ligne par ligne, au rythme où le BASIC le lit.</p>
+  <textarea id="texteColler" spellcheck="false" placeholder='10 PRINT "Bonjour"&#10;20 GOTO 10'></textarea>
+  <div class="droite"><button id="btCollerAnnuler" type="button">Annuler</button><button id="btCollerOk" type="button">Taper sur le TO8</button></div>
+</dialog>
+
+<script src="cpu6809.js?v=2026.12.07p"></script>
+<script src="to8d.js?v=2026.12.07p"></script>
+<script src="dos-thomson.js?v=2026.12.07p"></script>
+<script src="rom-to8d.js?v=2026.12.07p"></script>
+<script src="to8-virtuel.js?v=2026.12.07p"></script>
+</body>
+</html>
